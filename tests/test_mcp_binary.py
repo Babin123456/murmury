@@ -79,9 +79,11 @@ def test_mcp_fetch_pdf_preserves_page_numbers():
 
 def test_mcp_fetch_mixed_resource_keeps_text_and_binary():
     sources = _server(["file:///mixed.pdf"]).fetch({})
-    texts = [s.text for s in sources if s.text]
-    assert any("Enterprise brochure." in t for t in texts)
-    assert any("[page 1]" in t and "99.9% uptime" in t for t in texts)
+    assert len(sources) == 1
+    assert sources[0].name == "docs: mixed.pdf"
+    assert "Enterprise brochure." in sources[0].text
+    assert "[page 1]" in sources[0].text
+    assert "99.9% uptime" in sources[0].text
 
 
 def test_mcp_fetch_broken_base64_warns_without_crashing():
@@ -89,11 +91,10 @@ def test_mcp_fetch_broken_base64_warns_without_crashing():
     assert any(s.warning and "invalid base64" in s.warning for s in sources)
 
 
-def test_mcp_fetch_unsupported_binary_warns_with_mime_type(caplog):
-    with caplog.at_level("WARNING"):
-        sources = _server(["note://pricing"]).fetch({})
+def test_mcp_fetch_unsupported_binary_warns_with_mime_type():
+    sources = _server(["note://pricing"]).fetch({})
     assert any("49 euro" in s.text for s in sources)
-    assert any("image/png" in rec.message for rec in caplog.records)
+    assert any(s.warning and "unsupported type image/png" in s.warning for s in sources)
 
 
 def test_mcp_fetch_respects_max_chars_for_binary(monkeypatch):
