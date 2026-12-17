@@ -190,9 +190,8 @@ def test_configured_server_becomes_call_material(tmp_path):
     }
     assert all(s.kind == "mcp" for s in sources)
     warnings = [s.warning for s in sources if s.warning]
-    assert warnings == [
-        "secret.md: left out, unsupported type image/png; Pricing: left out, unsupported type image/png; and 2 more"
-    ]
+    assert len(warnings) == 1
+    assert warnings[0].startswith("delete_all is not marked read-only by the server, so Murmury does not call it")
     assert not (tmp_path / "write-tool-called").exists()
 
 

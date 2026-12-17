@@ -110,6 +110,7 @@ class McpServer:
 
         sources: list[Source] = []
         problems: list[str] = []
+        unsupported_types: list[str] = []
         used = 0
 
         def add(title: str, text: str) -> None:
@@ -157,7 +158,7 @@ class McpServer:
                                 continue
                             mime_type = str(part.get("mimeType") or "")
                             if suffix_for_mime(mime_type) is None:
-                                problems.append(f"{title}: left out, unsupported type {mime_type or 'unknown'}")
+                                unsupported_types.append(mime_type or "unknown")
                                 continue
                             try:
                                 raw = base64.b64decode(blob, validate=True)
@@ -187,6 +188,10 @@ class McpServer:
             return sources + [Source(self.name, "mcp", "", warning="sign in first, on the Sources page")]
         except McpError as error:
             return sources + [Source(self.name, "mcp", "", warning=str(error))]
+        if unsupported_types:
+            n = len(unsupported_types)
+            types = ", ".join(dict.fromkeys(unsupported_types))
+            problems.append(f"left out {n} {'part' if n == 1 else 'parts'} of unsupported type {types}")
         if problems:
             more = f"; and {len(problems) - 2} more" if len(problems) > 2 else ""
             sources.append(Source(self.name, "mcp", "", warning="; ".join(problems[:2]) + more))
